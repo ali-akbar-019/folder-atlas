@@ -1,0 +1,40 @@
+import { useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { open } from "@tauri-apps/plugin-dialog";
+
+export type Stats = { totalSize: number; fileCount: number; folderCount: number; errorCount: number; skippedLinks: number; currentPath: string };
+type Outcome = { stats: Stats; warnings: string[] };
+
+export function useScan() {
+  const [path, setPath] = useState<string>();
+  const [status, setStatus] = useState<"idle" | "scanning" | "cancelled" | "done" | "failed">("idle");
+  const [progress, setProgress] = useState<Stats>();
+  const [result, setResult] = useState<Outcome & { path: string }>();
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const unlisten = listen<Stats>("scan-progress", (e) => setProgress(e.payload));
+    return () => { void unlisten.then((stop) => stop()); };
+  }, []);
+
+  async function choose() {
+    const picked = await open({ directory: true });
+    if (picked) { setPath(picked); setStatus("idle"); }
+  }
+
+  async function start() {
+    if (!path) return;
+    setStatus("scanning"); setProgress(undefined); setError("");
+    try {
+      const outcome = await invoke<Outcome | null>("start_scan", { path });
+      if (outcome) setResult({ ...outcome, path });
+      setStatus(outcome ? "done" : "cancelled");
+    } catch (e) {
+      setError(String(e)); setStatus("failed");
+    }
+  }
+
+  const cancel = () => invoke("cancel_scan");
+  return { path, status, progress, result, error, choose, start, cancel };
+}

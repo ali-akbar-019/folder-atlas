@@ -1,6 +1,6 @@
 export const pages = [
-  { id: "overview", name: "Overview", needsScan: false, empty: "See what's taking up space. Folder scanning is not built yet." },
-  { id: "scan", name: "Scan location", needsScan: false, empty: "Choosing and scanning a folder is not built yet." },
+  { id: "overview", name: "Overview", needsScan: false, empty: "See what's taking up space." },
+  { id: "scan", name: "Scan location", needsScan: false, empty: "" },
   { id: "map", name: "Storage map", needsScan: true, empty: "Scan a folder to see its storage map." },
   { id: "explorer", name: "File explorer", needsScan: true, empty: "Scan a folder to browse its files." },
   { id: "largest", name: "Largest items", needsScan: true, empty: "Scan a folder to find its largest items." },

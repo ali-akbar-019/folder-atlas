@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { pages, type PageId } from "./pages";
+import ScanPage from "./ScanPage";
+import { useScan } from "./useScan";
 
 export default function App() {
   const [current, setCurrent] = useState<PageId>("overview");
+  const scan = useScan();
   const page = pages.find((p) => p.id === current)!;
 
   return (
@@ -21,11 +24,17 @@ export default function App() {
       <main>
         <header>
           <h1>{page.name}</h1>
-          <span className="location">No folder scanned</span>
+          <span className="location">{scan.result?.path ?? "No folder scanned"}</span>
         </header>
-        <p className="empty">{page.empty}</p>
-        {page.needsScan && (
-          <button className="primary" onClick={() => setCurrent("scan")}>Go to Scan location</button>
+        {current === "scan" ? (
+          <ScanPage scan={scan} />
+        ) : (
+          <>
+            <p className="empty">{page.needsScan && scan.result ? "This view is not built yet." : page.empty}</p>
+            {(current === "overview" || (page.needsScan && !scan.result)) && (
+              <button className="primary" onClick={() => setCurrent("scan")}>Scan a folder</button>
+            )}
+          </>
         )}
       </main>
     </div>

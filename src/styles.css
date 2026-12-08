@@ -25,3 +25,6 @@ h1 { font-size: 20px; margin: 0 0 4px; }
 .location { font-family: "IBM Plex Mono", monospace; color: var(--text-2); }
 .empty { margin: 24px 0 16px; }
 aside small { color: var(--text-2); }
+.secondary { background: var(--surface); border: 1px solid var(--border); }
+button:disabled { opacity: 0.5; cursor: default; }
+section { margin-top: 16px; overflow-wrap: anywhere; }
