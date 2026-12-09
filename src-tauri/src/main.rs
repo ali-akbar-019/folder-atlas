@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod analyzer;
+mod browse;
 mod scanner;
 
 use std::{path::PathBuf, sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}}};
@@ -45,11 +46,18 @@ fn cancel_scan(state: State<'_, AppState>) {
     state.cancel.store(true, Ordering::SeqCst);
 }
 
+#[tauri::command]
+fn get_folder(id: usize, state: State<'_, AppState>) -> Result<browse::Folder, String> {
+    state.last_scan.lock().unwrap().as_ref()
+        .and_then(|s| browse::folder(&s.nodes, id))
+        .ok_or_else(|| "This folder is no longer available. Scan again.".into())
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::default())
-        .invoke_handler(tauri::generate_handler![start_scan, cancel_scan])
+        .invoke_handler(tauri::generate_handler![start_scan, cancel_scan, get_folder])
         .run(tauri::generate_context!())
         .expect("failed to start FolderAtlas");
 }

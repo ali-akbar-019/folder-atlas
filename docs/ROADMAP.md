@@ -4,7 +4,7 @@
 - [x] App shell, navigation, design tokens
 - [ ] Scanner: progress, cancel, exclusions, symlink and hard link safety
 - [x] Analysis: totals, categories, size distribution, oldest and newest files
-- [ ] Storage map: treemap, breadcrumbs, list view
+- [x] Storage map: treemap, breadcrumbs, list view
 - [ ] Explorer and largest items: search, filters, sorting, details, reveal in file manager
 - [ ] Duplicates: size grouping, hashing, groups, keep one copy protection
 - [ ] Cleanup review: confirm, move to trash, per file results

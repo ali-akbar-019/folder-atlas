@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { pages, type PageId } from "./pages";
 import Overview from "./Overview";
+import StorageMap from "./StorageMap";
 import ScanPage from "./ScanPage";
 import { useScan } from "./useScan";
 
@@ -31,6 +32,8 @@ export default function App() {
           <ScanPage scan={scan} />
         ) : current === "overview" && scan.result ? (
           <Overview result={scan.result} />
+        ) : current === "map" && scan.result ? (
+          <StorageMap key={scan.result.scannedAt} />
         ) : (
           <>
             <p className="empty">{page.needsScan && scan.result ? "This view is not built yet." : page.empty}</p>

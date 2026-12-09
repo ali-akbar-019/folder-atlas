@@ -33,3 +33,7 @@ caption { text-align: left; font-weight: 600; padding-bottom: 8px; }
 th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); }
 td + td { font-family: "IBM Plex Mono", monospace; white-space: nowrap; }
 meter { width: 80px; }
+.crumbs { flex-direction: row; flex-wrap: wrap; }
+.treemap { position: relative; height: 60vh; min-height: 320px; }
+.treemap button { position: absolute; overflow: hidden; padding: 0; border-radius: var(--r-s); font-size: 12px; }
+.treemap button:focus-visible { outline-offset: -3px; outline-color: var(--text); }

@@ -13,7 +13,7 @@ export function useScan() {
   const [path, setPath] = useState<string>();
   const [status, setStatus] = useState<"idle" | "scanning" | "cancelled" | "done" | "failed">("idle");
   const [progress, setProgress] = useState<Stats>();
-  const [result, setResult] = useState<Outcome & { path: string }>();
+  const [result, setResult] = useState<Outcome & { path: string; scannedAt: number }>();
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -31,7 +31,7 @@ export function useScan() {
     setStatus("scanning"); setProgress(undefined); setError("");
     try {
       const outcome = await invoke<Outcome | null>("start_scan", { path });
-      if (outcome) setResult({ ...outcome, path });
+      if (outcome) setResult({ ...outcome, path, scannedAt: Date.now() });
       setStatus(outcome ? "done" : "cancelled");
     } catch (e) {
       setError(String(e)); setStatus("failed");
