@@ -28,3 +28,8 @@ aside small { color: var(--text-2); }
 .secondary { background: var(--surface); border: 1px solid var(--border); }
 button:disabled { opacity: 0.5; cursor: default; }
 section { margin-top: 16px; overflow-wrap: anywhere; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 24px; background: var(--surface); }
+caption { text-align: left; font-weight: 600; padding-bottom: 8px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+td + td { font-family: "IBM Plex Mono", monospace; white-space: nowrap; }
+meter { width: 80px; }

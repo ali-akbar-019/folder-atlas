@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod analyzer;
 mod scanner;
 
 use std::{path::PathBuf, sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}}};
@@ -15,6 +16,7 @@ struct AppState {
 struct Outcome {
     stats: scanner::Stats,
     warnings: Vec<String>,
+    analysis: analyzer::Analysis,
 }
 
 #[tauri::command]
@@ -32,7 +34,7 @@ async fn start_scan(path: String, app: AppHandle, state: State<'_, AppState>) ->
 
     let scan = result.map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
     Ok(scan.map(|s| {
-        let outcome = Outcome { stats: s.stats.clone(), warnings: s.warnings.clone() };
+        let outcome = Outcome { stats: s.stats.clone(), warnings: s.warnings.clone(), analysis: analyzer::analyze(&s.nodes) };
         *state.last_scan.lock().unwrap() = Some(s);
         outcome
     }))

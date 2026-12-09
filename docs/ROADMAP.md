@@ -3,7 +3,7 @@
 ## 1.0
 - [x] App shell, navigation, design tokens
 - [ ] Scanner: progress, cancel, exclusions, symlink and hard link safety
-- [ ] Analysis: totals, categories, size distribution, oldest and newest files
+- [x] Analysis: totals, categories, size distribution, oldest and newest files
 - [ ] Storage map: treemap, breadcrumbs, list view
 - [ ] Explorer and largest items: search, filters, sorting, details, reveal in file manager
 - [ ] Duplicates: size grouping, hashing, groups, keep one copy protection

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { pages, type PageId } from "./pages";
+import Overview from "./Overview";
 import ScanPage from "./ScanPage";
 import { useScan } from "./useScan";
 
@@ -28,6 +29,8 @@ export default function App() {
         </header>
         {current === "scan" ? (
           <ScanPage scan={scan} />
+        ) : current === "overview" && scan.result ? (
+          <Overview result={scan.result} />
         ) : (
           <>
             <p className="empty">{page.needsScan && scan.result ? "This view is not built yet." : page.empty}</p>
