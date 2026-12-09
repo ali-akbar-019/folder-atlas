@@ -17,8 +17,7 @@ function layout(items: Child[]) {
     .leaves() as unknown as HierarchyRectangularNode<Child>[];
 }
 
-export default function StorageMap() {
-  const [id, setId] = useState(0);
+export default function StorageMap({ id, setId }: { id: number; setId: (id: number) => void }) {
   const [folder, setFolder] = useState<Folder>();
   const [selected, setSelected] = useState<Child>();
   const [view, setView] = useState<"map" | "list">("map");

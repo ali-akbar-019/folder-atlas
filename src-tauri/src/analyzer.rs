@@ -36,7 +36,7 @@ pub struct Analysis {
     pub newest: Option<Item>,
 }
 
-fn item(nodes: &[Node], index: usize) -> Item {
+pub fn item(nodes: &[Node], index: usize) -> Item {
     let mut parts = Vec::new();
     let mut at = Some(index);
     while let Some(i) = at {

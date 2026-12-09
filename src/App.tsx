@@ -2,12 +2,16 @@ import { useState } from "react";
 import { pages, type PageId } from "./pages";
 import Overview from "./Overview";
 import StorageMap from "./StorageMap";
+import FileList from "./FileList";
+import Duplicates from "./Duplicates";
+import { useDuplicates } from "./useDuplicates";
 import ScanPage from "./ScanPage";
 import { useScan } from "./useScan";
 
 export default function App() {
   const [current, setCurrent] = useState<PageId>("overview");
   const scan = useScan();
+  const duplicates = useDuplicates(scan.result?.scannedAt);
   const page = pages.find((p) => p.id === current)!;
 
   return (
@@ -33,7 +37,11 @@ export default function App() {
         ) : current === "overview" && scan.result ? (
           <Overview result={scan.result} />
         ) : current === "map" && scan.result ? (
-          <StorageMap key={scan.result.scannedAt} />
+          <StorageMap key={scan.result.scannedAt} id={scan.folderId} setId={scan.setFolderId} />
+        ) : (current === "explorer" || current === "largest") && scan.result ? (
+          <FileList key={`${current}-${scan.result.scannedAt}`} largest={current === "largest"} />
+        ) : current === "duplicates" && scan.result ? (
+          <Duplicates check={duplicates} />
         ) : (
           <>
             <p className="empty">{page.needsScan && scan.result ? "This view is not built yet." : page.empty}</p>

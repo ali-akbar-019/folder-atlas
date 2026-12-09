@@ -15,6 +15,7 @@ export function useScan() {
   const [progress, setProgress] = useState<Stats>();
   const [result, setResult] = useState<Outcome & { path: string; scannedAt: number }>();
   const [error, setError] = useState("");
+  const [folderId, setFolderId] = useState(0);
 
   useEffect(() => {
     const unlisten = listen<Stats>("scan-progress", (e) => setProgress(e.payload));
@@ -31,7 +32,7 @@ export function useScan() {
     setStatus("scanning"); setProgress(undefined); setError("");
     try {
       const outcome = await invoke<Outcome | null>("start_scan", { path });
-      if (outcome) setResult({ ...outcome, path, scannedAt: Date.now() });
+      if (outcome) { setResult({ ...outcome, path, scannedAt: Date.now() }); setFolderId(0); }
       setStatus(outcome ? "done" : "cancelled");
     } catch (e) {
       setError(String(e)); setStatus("failed");
@@ -39,5 +40,5 @@ export function useScan() {
   }
 
   const cancel = () => invoke("cancel_scan");
-  return { path, status, progress, result, error, choose, start, cancel };
+  return { folderId, setFolderId, path, status, progress, result, error, choose, start, cancel };
 }
