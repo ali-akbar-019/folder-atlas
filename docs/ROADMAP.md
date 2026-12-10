@@ -7,8 +7,8 @@
 - [x] Storage map: treemap, breadcrumbs, list view
 - [x] Explorer and largest items: search, filters, sorting, details, reveal in file manager
 - [x] Duplicates: size grouping, hashing, hard link handling, groups
-- [ ] Keep one copy protection (with cleanup)
-- [ ] Cleanup review: confirm, move to trash, per file results
+- [x] Keep one copy protection
+- [x] Cleanup review: confirm, move to trash, per file results
 - [ ] Developer junk finder: node_modules, target, venv, build output (review only)
 - [ ] History, settings, exports (JSON, CSV, readable report)
 - [ ] Demo mode with synthetic data

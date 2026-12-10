@@ -1,11 +1,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod analyzer;
 mod browse;
+mod cleanup;
 mod duplicates;
 mod scanner;
 mod search;
 
-use std::{path::PathBuf, sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}}};
+use std::{collections::HashSet, path::PathBuf, sync::{Arc, Mutex, atomic::{AtomicBool, AtomicU64, Ordering}}};
 use tauri::{AppHandle, Emitter, State};
 
 #[derive(Default)]
@@ -14,6 +15,9 @@ struct AppState {
     running: AtomicBool,
     hash_cancel: Arc<AtomicBool>,
     hashing: AtomicBool,
+    generation: AtomicU64,
+    dup_groups: Mutex<Vec<Vec<usize>>>,
+    trashed: Mutex<HashSet<usize>>,
     last_scan: Mutex<Option<scanner::Scan>>,
 }
 
@@ -41,6 +45,9 @@ async fn start_scan(path: String, app: AppHandle, state: State<'_, AppState>) ->
     Ok(scan.map(|s| {
         let outcome = Outcome { stats: s.stats.clone(), warnings: s.warnings.clone(), analysis: analyzer::analyze(&s.nodes) };
         *state.last_scan.lock().unwrap() = Some(s);
+        state.generation.fetch_add(1, Ordering::SeqCst);
+        state.dup_groups.lock().unwrap().clear();
+        state.trashed.lock().unwrap().clear();
         outcome
     }))
 }
@@ -85,6 +92,7 @@ struct DupReport { groups: Vec<DupGroup>, total_groups: usize, savings: u64, ski
 
 #[tauri::command]
 async fn find_duplicates(app: AppHandle, state: State<'_, AppState>) -> Result<Option<DupReport>, String> {
+    let generation = state.generation.load(Ordering::SeqCst);
     let files: Vec<duplicates::Candidate> = {
         let guard = state.last_scan.lock().unwrap();
         let nodes = &guard.as_ref().ok_or("Scan a folder first.")?.nodes;
@@ -104,6 +112,10 @@ async fn find_duplicates(app: AppHandle, state: State<'_, AppState>) -> Result<O
     state.hashing.store(false, Ordering::SeqCst);
 
     let Some(found) = result.map_err(|e| e.to_string())? else { return Ok(None) };
+    if state.generation.load(Ordering::SeqCst) != generation {
+        return Err("The folder was scanned again during the check. Run the check again.".into());
+    }
+    *state.dup_groups.lock().unwrap() = found.groups.iter().map(|(_, ids)| ids.clone()).collect();
     let guard = state.last_scan.lock().unwrap();
     let nodes = &guard.as_ref().ok_or("Scan a folder first.")?.nodes;
     let total_groups = found.groups.len();
@@ -121,11 +133,48 @@ fn cancel_duplicates(state: State<'_, AppState>) {
     state.hash_cancel.store(true, Ordering::SeqCst);
 }
 
+#[derive(serde::Serialize)]
+struct Moved { id: usize, path: String, ok: bool, message: String }
+
+/// Paths are rebuilt from the scan, so the interface can only name items it was shown.
+#[tauri::command]
+async fn trash_items(ids: Vec<usize>, state: State<'_, AppState>) -> Result<Vec<Moved>, String> {
+    let mut ids = ids;
+    ids.sort_unstable();
+    ids.dedup();
+    let (planned, invalid): (Vec<_>, Vec<_>) = {
+        let guard = state.last_scan.lock().unwrap();
+        let nodes = &guard.as_ref().ok_or("Scan a folder first.")?.nodes;
+        ids.iter().partition(|&&id| id < nodes.len() && !nodes[id].is_dir)
+    };
+    let planned: Vec<cleanup::Planned> = {
+        let guard = state.last_scan.lock().unwrap();
+        let nodes = &guard.as_ref().ok_or("Scan a folder first.")?.nodes;
+        planned.iter().map(|&id| cleanup::Planned { id, path: analyzer::item(nodes, id).path.into(), size: nodes[id].size, modified: nodes[id].modified }).collect()
+    };
+    let blocked = cleanup::blocked(&state.dup_groups.lock().unwrap(), &state.trashed.lock().unwrap(), &ids);
+
+    let mut results = tauri::async_runtime::spawn_blocking(move || {
+        planned.into_iter().map(|p| {
+            let outcome = if blocked.contains(&p.id) {
+                Err("This would remove every copy of a set of identical files. Keep at least one.".to_string())
+            } else {
+                cleanup::validate(&p).and_then(|_| trash::delete(&p.path).map_err(|e| format!("The system could not move this file: {e}")))
+            };
+            Moved { id: p.id, path: p.path.display().to_string(), ok: outcome.is_ok(), message: outcome.err().unwrap_or_else(|| "Moved to the system trash.".into()) }
+        }).collect::<Vec<_>>()
+    }).await.map_err(|e| e.to_string())?;
+
+    state.trashed.lock().unwrap().extend(results.iter().filter(|r| r.ok).map(|r| r.id));
+    results.extend(invalid.into_iter().map(|id| Moved { id, path: String::new(), ok: false, message: "This item is not a file from the current scan.".into() }));
+    Ok(results)
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::default())
-        .invoke_handler(tauri::generate_handler![start_scan, cancel_scan, get_folder, search_files, reveal_item, find_duplicates, cancel_duplicates])
+        .invoke_handler(tauri::generate_handler![start_scan, cancel_scan, get_folder, search_files, reveal_item, find_duplicates, cancel_duplicates, trash_items])
         .run(tauri::generate_context!())
         .expect("failed to start FolderAtlas");
 }

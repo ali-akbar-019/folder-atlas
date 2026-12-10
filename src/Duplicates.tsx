@@ -2,8 +2,9 @@ import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { formatDate, formatSize } from "./format";
 import type { useDuplicates } from "./useDuplicates";
+import type { useSelection } from "./useSelection";
 
-export default function Duplicates({ check }: { check: ReturnType<typeof useDuplicates> }) {
+export default function Duplicates({ check, selection }: { check: ReturnType<typeof useDuplicates>; selection: ReturnType<typeof useSelection> }) {
   const { running, progress, report, message } = check;
   const [error, setError] = useState("");
   if (running) {
@@ -36,6 +37,18 @@ export default function Duplicates({ check }: { check: ReturnType<typeof useDupl
                   <tr key={f.id}>
                     <td className="path">{f.path}</td>
                     <td>{f.modified === null ? "Unknown" : formatDate(f.modified)}</td>
+                    <td>
+                      {(() => {
+                        const picked = selection.has(f.id);
+                        const lastCopy = !picked && g.files.every((o) => o.id === f.id || selection.has(o.id));
+                        return (
+                          <button className="secondary" disabled={lastCopy} title={lastCopy ? "Keep at least one copy" : undefined}
+                            onClick={() => (picked ? selection.remove(f.id) : selection.add(f))}>
+                            {picked ? "Remove from review" : "Add to review"}
+                          </button>
+                        );
+                      })()}
+                    </td>
                     <td><button className="secondary" onClick={() => invoke("reveal_item", { id: f.id }).catch((e) => setError(String(e)))}>Show in folder</button></td>
                   </tr>
                 ))}

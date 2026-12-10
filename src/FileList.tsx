@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { formatDate, formatSize } from "./format";
 import type { Item } from "./useScan";
+import type { useSelection } from "./useSelection";
 
 type Results = { total: number; hits: (Item & { id: number })[] };
 const categories = ["Documents", "Images", "Videos", "Audio", "Archives", "Applications", "Code and Development", "Other"];
 const blank = { text: "", category: "", extension: "", min: "", max: "", after: "", before: "" };
 
-export default function FileList({ largest }: { largest: boolean }) {
+export default function FileList({ largest, selection }: { largest: boolean; selection: ReturnType<typeof useSelection> }) {
   const [filters, setFilters] = useState(blank);
   const [folders, setFolders] = useState(false);
   const [sort, setSort] = useState({ sort: "size", ascending: false });
@@ -73,10 +74,16 @@ export default function FileList({ largest }: { largest: boolean }) {
       <p role="status">{results ? `${results.total} matching ${folders ? "folders" : "files"}` : "Searching..."}</p>
       {!!results?.hits.length && (
         <table>
-          <thead><tr>{heading("name", "Name and path")}{heading("size", "Size")}{heading("modified", "Modified")}<th>Action</th></tr></thead>
+          <thead><tr>{!folders && <th>Review</th>}{heading("name", "Name and path")}{heading("size", "Size")}{heading("modified", "Modified")}<th>Action</th></tr></thead>
           <tbody>
             {results.hits.map((h) => (
               <tr key={h.id}>
+                {!folders && (
+                  <td>
+                    <input type="checkbox" aria-label={`Add ${h.path} to cleanup review`} checked={selection.has(h.id)}
+                      onChange={(e) => (e.target.checked ? selection.add(h) : selection.remove(h.id))} />
+                  </td>
+                )}
                 <td className="path">{h.path}</td>
                 <td>{formatSize(h.size)}</td>
                 <td>{h.modified === null ? "Unknown" : formatDate(h.modified)}</td>
