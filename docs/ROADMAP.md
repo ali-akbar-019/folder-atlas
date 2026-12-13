@@ -9,8 +9,8 @@
 - [x] Duplicates: size grouping, hashing, hard link handling, groups
 - [x] Keep one copy protection
 - [x] Cleanup review: confirm, move to trash, per file results
-- [ ] Developer junk finder: node_modules, target, venv, build output (review only)
-- [ ] History, settings, exports (JSON, CSV, readable report)
+- [x] Developer leftovers finder: node_modules, target, venv, caches (review only)
+- [x] History, settings, exports (JSON, CSV, readable report)
 - [ ] Demo mode with synthetic data
 - [ ] Accessibility, tests, CI, Windows and Linux installers, docs
 

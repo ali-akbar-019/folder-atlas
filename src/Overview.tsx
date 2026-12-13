@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { save } from "@tauri-apps/plugin-dialog";
 import { formatDate, formatSize } from "./format";
 import type { useScan, Group, Item } from "./useScan";
 
@@ -39,6 +42,31 @@ function Items({ title, items }: { title: string; items: Item[] }) {
   );
 }
 
+const exports = [
+  { kind: "report", label: "Readable report", ext: "txt" },
+  { kind: "json", label: "Summary as JSON", ext: "json" },
+  { kind: "csv", label: "File list as CSV", ext: "csv" },
+];
+
+function Export() {
+  const [message, setMessage] = useState("");
+  async function run(kind: string, ext: string) {
+    const path = await save({ defaultPath: `folderatlas.${ext}`, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
+    if (!path) return;
+    setMessage("Exporting...");
+    try { await invoke("export_scan", { kind, path }); setMessage(`Exported to ${path}.`); }
+    catch (e) { setMessage(`Export failed. ${String(e)}`); }
+  }
+  return (
+    <div>
+      <h2>Export</h2>
+      <p>Exports include full file and folder paths, names, sizes and modified times from this scan. They stay on this computer, in the place you choose.</p>
+      {exports.map((x) => <button key={x.kind} className="secondary" onClick={() => run(x.kind, x.ext)}>{x.label}</button>)}
+      <p role="status">{message}</p>
+    </div>
+  );
+}
+
 export default function Overview({ result }: { result: Result }) {
   const { stats, analysis } = result;
   if (!stats.fileCount) return <p className="empty">No files found in this folder.</p>;
@@ -54,6 +82,7 @@ export default function Overview({ result }: { result: Result }) {
       <Groups title="File sizes" groups={analysis.sizeRanges} total={stats.totalSize} />
       {analysis.oldest && <Items title="Oldest modified file" items={[analysis.oldest]} />}
       {analysis.newest && <Items title="Newest modified file" items={[analysis.newest]} />}
+      <Export />
     </section>
   );
 }

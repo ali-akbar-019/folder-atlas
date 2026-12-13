@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 
-export type Stats = { totalSize: number; fileCount: number; folderCount: number; errorCount: number; skippedLinks: number; currentPath: string };
+export type Stats = { totalSize: number; fileCount: number; folderCount: number; errorCount: number; skippedLinks: number; excludedFolders: number; currentPath: string };
 export type Item = { path: string; size: number; modified: number | null };
 export type Group = { label: string; size: number; count: number };
 export type Analysis = { categories: Group[]; sizeRanges: Group[]; largestFiles: Item[]; largestFolders: Item[]; oldest: Item | null; newest: Item | null };

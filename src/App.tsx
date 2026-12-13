@@ -7,6 +7,9 @@ import Duplicates from "./Duplicates";
 import { useDuplicates } from "./useDuplicates";
 import Cleanup from "./Cleanup";
 import { useSelection } from "./useSelection";
+import DevLeftovers from "./DevLeftovers";
+import History from "./History";
+import Settings from "./Settings";
 import ScanPage from "./ScanPage";
 import { useScan } from "./useScan";
 
@@ -35,7 +38,13 @@ export default function App() {
           <h1>{page.name}</h1>
           <span className="location">{scan.result?.path ?? "No folder scanned"}</span>
         </header>
-        {current === "scan" ? (
+        {current === "history" ? (
+          <History />
+        ) : current === "settings" ? (
+          <Settings />
+        ) : current === "junk" && scan.result ? (
+          <DevLeftovers key={scan.result.scannedAt} />
+        ) : current === "scan" ? (
           <ScanPage scan={scan} />
         ) : current === "overview" && scan.result ? (
           <Overview result={scan.result} />

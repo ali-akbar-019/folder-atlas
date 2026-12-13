@@ -23,7 +23,7 @@ export default function ScanPage({ scan }: { scan: ReturnType<typeof useScan> })
       {stats && (
         <p className="location">
           {formatSize(stats.totalSize)} logical size, {stats.fileCount} files, {stats.folderCount} folders,{" "}
-          {stats.skippedLinks} links skipped, {stats.errorCount} unreadable
+          {stats.skippedLinks} links skipped, {stats.excludedFolders} folders excluded, {stats.errorCount} unreadable
         </p>
       )}
       {scanning && progress && <p className="location">{progress.currentPath}</p>}

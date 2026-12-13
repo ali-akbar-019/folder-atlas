@@ -18,6 +18,7 @@ pub struct Stats {
     pub folder_count: u64,
     pub error_count: u64,
     pub skipped_links: u64,
+    pub excluded_folders: u64,
     pub current_path: String,
 }
 
@@ -38,7 +39,7 @@ impl Scan {
 }
 
 /// Returns Ok(None) when cancelled. Symbolic links are never followed.
-pub fn scan(root: &Path, cancel: &AtomicBool, mut progress: impl FnMut(&Stats)) -> io::Result<Option<Scan>> {
+pub fn scan(root: &Path, cancel: &AtomicBool, excluded: &[String], mut progress: impl FnMut(&Stats)) -> io::Result<Option<Scan>> {
     fs::read_dir(root)?; // fail early if the chosen folder cannot be read
     let root_node = Node { name: root.display().to_string(), parent: None, size: 0, is_dir: true, modified: None };
     let mut out = Scan { nodes: vec![root_node], stats: Stats::default(), warnings: Vec::new() };
@@ -63,6 +64,10 @@ pub fn scan(root: &Path, cancel: &AtomicBool, mut progress: impl FnMut(&Stats)) 
             };
             if meta.file_type().is_symlink() { out.stats.skipped_links += 1; continue; }
             let is_dir = meta.is_dir();
+            if is_dir && excluded.iter().any(|x| x.eq_ignore_ascii_case(&entry.file_name().to_string_lossy())) {
+                out.stats.excluded_folders += 1;
+                continue;
+            }
             if !is_dir && !meta.is_file() { continue; } // sockets, pipes, devices
             let size = if is_dir { 0 } else { meta.len() };
             let modified = meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_secs());
@@ -101,9 +106,9 @@ mod tests {
         fs::write(root.join("a/one"), [0u8; 3]).unwrap();
         fs::write(root.join("a/b/two"), [0u8; 5]).unwrap();
 
-        let done = scan(&root, &AtomicBool::new(false), |_| {}).unwrap().unwrap();
+        let done = scan(&root, &AtomicBool::new(false), &[], |_| {}).unwrap().unwrap();
         assert_eq!((done.nodes[0].size, done.stats.file_count, done.stats.folder_count), (8, 2, 2));
-        assert!(scan(&root, &AtomicBool::new(true), |_| {}).unwrap().is_none());
+        assert!(scan(&root, &AtomicBool::new(true), &[], |_| {}).unwrap().is_none());
         fs::remove_dir_all(root).unwrap();
     }
 }

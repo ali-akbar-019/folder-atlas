@@ -3,6 +3,9 @@ mod analyzer;
 mod browse;
 mod cleanup;
 mod duplicates;
+mod export;
+mod junk;
+mod persist;
 mod scanner;
 mod search;
 
@@ -35,15 +38,24 @@ async fn start_scan(path: String, app: AppHandle, state: State<'_, AppState>) ->
     }
     state.cancel.store(false, Ordering::SeqCst);
     let cancel = state.cancel.clone();
+    let excluded = persist::read::<persist::Settings>(&app, "settings.json").excluded;
+    let root = path.clone();
+    let app2 = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
-        scanner::scan(&PathBuf::from(path), &cancel, |s| { let _ = app.emit("scan-progress", s.clone()); })
+        scanner::scan(&PathBuf::from(path), &cancel, &excluded, |s| { let _ = app.emit("scan-progress", s.clone()); })
     })
     .await;
     state.running.store(false, Ordering::SeqCst);
 
     let scan = result.map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
     Ok(scan.map(|s| {
-        let outcome = Outcome { stats: s.stats.clone(), warnings: s.warnings.clone(), analysis: analyzer::analyze(&s.nodes) };
+        let mut outcome = Outcome { stats: s.stats.clone(), warnings: s.warnings.clone(), analysis: analyzer::analyze(&s.nodes) };
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        let mut history: Vec<persist::Entry> = persist::read(&app2, "history.json");
+        history.insert(0, persist::Entry { id: now * 1000 + history.len() as u64, root, completed_at: now, total_size: s.stats.total_size,
+            file_count: s.stats.file_count, folder_count: s.stats.folder_count, error_count: s.stats.error_count });
+        history.truncate(100);
+        if let Err(e) = persist::write(&app2, "history.json", &history) { outcome.warnings.push(e); }
         *state.last_scan.lock().unwrap() = Some(s);
         state.generation.fetch_add(1, Ordering::SeqCst);
         state.dup_groups.lock().unwrap().clear();
@@ -170,11 +182,49 @@ async fn trash_items(ids: Vec<usize>, state: State<'_, AppState>) -> Result<Vec<
     Ok(results)
 }
 
+#[tauri::command]
+fn find_leftovers(state: State<'_, AppState>) -> Result<Vec<junk::Leftover>, String> {
+    let guard = state.last_scan.lock().unwrap();
+    Ok(junk::find(&guard.as_ref().ok_or("Scan a folder first.")?.nodes))
+}
+
+#[tauri::command]
+fn get_settings(app: AppHandle) -> persist::Settings { persist::read(&app, "settings.json") }
+
+#[tauri::command]
+fn save_settings(settings: persist::Settings, app: AppHandle) -> Result<(), String> { persist::write(&app, "settings.json", &settings) }
+
+#[tauri::command]
+fn get_history(app: AppHandle) -> Vec<persist::Entry> { persist::read(&app, "history.json") }
+
+/// With no id, clears the whole history.
+#[tauri::command]
+fn delete_history(id: Option<u64>, app: AppHandle) -> Result<(), String> {
+    let mut history: Vec<persist::Entry> = persist::read(&app, "history.json");
+    history.retain(|e| id.is_some_and(|i| e.id != i));
+    persist::write(&app, "history.json", &history)
+}
+
+/// kind is json, csv or report; the path comes from the native save dialog.
+#[tauri::command]
+fn export_scan(kind: String, path: String, state: State<'_, AppState>) -> Result<(), String> {
+    let guard = state.last_scan.lock().unwrap();
+    let scan = guard.as_ref().ok_or("Scan a folder first.")?;
+    let (root, analysis) = (scan.nodes[0].name.as_str(), analyzer::analyze(&scan.nodes));
+    let text = match kind.as_str() {
+        "csv" => export::csv(&scan.nodes),
+        "json" => export::json(root, &scan.stats, &analysis).map_err(|e| e.to_string())?,
+        "report" => export::report(root, &scan.stats, &analysis),
+        _ => return Err("Unknown export type.".into()),
+    };
+    std::fs::write(&path, text).map_err(|e| format!("Could not write {path}: {e}"))
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::default())
-        .invoke_handler(tauri::generate_handler![start_scan, cancel_scan, get_folder, search_files, reveal_item, find_duplicates, cancel_duplicates, trash_items])
+        .invoke_handler(tauri::generate_handler![start_scan, cancel_scan, get_folder, search_files, reveal_item, find_duplicates, cancel_duplicates, trash_items, find_leftovers, get_settings, save_settings, get_history, delete_history, export_scan])
         .run(tauri::generate_context!())
         .expect("failed to start FolderAtlas");
 }
