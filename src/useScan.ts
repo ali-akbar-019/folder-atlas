@@ -7,7 +7,7 @@ export type Stats = { totalSize: number; fileCount: number; folderCount: number;
 export type Item = { path: string; size: number; modified: number | null };
 export type Group = { label: string; size: number; count: number };
 export type Analysis = { categories: Group[]; sizeRanges: Group[]; largestFiles: Item[]; largestFolders: Item[]; oldest: Item | null; newest: Item | null };
-type Outcome = { stats: Stats; warnings: string[]; analysis: Analysis };
+type Outcome = { stats: Stats; warnings: string[]; analysis: Analysis; demo: boolean };
 
 export function useScan() {
   const [path, setPath] = useState<string>();
@@ -39,6 +39,15 @@ export function useScan() {
     }
   }
 
+  async function loadDemo() {
+    const outcome = await invoke<Outcome>("load_demo");
+    setResult({ ...outcome, path: "Sample Laptop", scannedAt: Date.now() }); setFolderId(0);
+  }
+  async function refreshDemo() {
+    const outcome = await invoke<Outcome>("refresh_demo");
+    setResult({ ...outcome, path: "Sample Laptop", scannedAt: Date.now() }); setFolderId(0);
+  }
+  const exitDemo = () => { setResult(undefined); setFolderId(0); };
   const cancel = () => invoke("cancel_scan");
-  return { folderId, setFolderId, path, status, progress, result, error, choose, start, cancel };
+  return { loadDemo, refreshDemo, exitDemo, folderId, setFolderId, path, status, progress, result, error, choose, start, cancel };
 }

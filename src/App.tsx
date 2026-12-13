@@ -37,6 +37,7 @@ export default function App() {
         <header>
           <h1>{page.name}</h1>
           <span className="location">{scan.result?.path ?? "No folder scanned"}</span>
+          {scan.result?.demo && <span className="badge">Sample data</span>}
         </header>
         {current === "history" ? (
           <History />
@@ -47,7 +48,7 @@ export default function App() {
         ) : current === "scan" ? (
           <ScanPage scan={scan} />
         ) : current === "overview" && scan.result ? (
-          <Overview result={scan.result} />
+          <Overview result={scan.result} onResetDemo={scan.loadDemo} onExitDemo={scan.exitDemo} />
         ) : current === "map" && scan.result ? (
           <StorageMap key={scan.result.scannedAt} id={scan.folderId} setId={scan.setFolderId} />
         ) : (current === "explorer" || current === "largest") && scan.result ? (
@@ -55,10 +56,13 @@ export default function App() {
         ) : current === "duplicates" && scan.result ? (
           <Duplicates check={duplicates} selection={selection} />
         ) : current === "cleanup" && scan.result ? (
-          <Cleanup selection={selection} onRescan={() => { setCurrent("scan"); void scan.start(); }} />
+          <Cleanup selection={selection} demo={scan.result.demo} onRescan={() => { if (scan.result?.demo) { void scan.refreshDemo(); setCurrent("overview"); } else { setCurrent("scan"); void scan.start(); } }} />
         ) : (
           <>
             <p className="empty">{page.needsScan && scan.result ? "This view is not built yet." : page.empty}</p>
+            {current === "overview" && !scan.result && (
+              <button className="secondary" onClick={() => void scan.loadDemo()}>Explore FolderAtlas with sample data</button>
+            )}
             {(current === "overview" || (page.needsScan && !scan.result)) && (
               <button className="primary" onClick={() => setCurrent("scan")}>Scan a folder</button>
             )}

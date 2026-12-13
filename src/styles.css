@@ -45,3 +45,4 @@ th button { padding: 0; font-weight: 600; }
 .danger { background: var(--error); color: var(--surface); }
 dialog { border: 1px solid var(--border); border-radius: var(--r-l); max-width: 440px; }
 textarea { font: inherit; padding: 8px; border: 1px solid var(--border); border-radius: var(--r-m); }
+.badge { margin-left: 12px; padding: 2px 8px; border-radius: var(--r-s); background: var(--accent-soft); color: var(--accent-hover); font-size: 12px; }

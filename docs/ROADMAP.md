@@ -11,7 +11,7 @@
 - [x] Cleanup review: confirm, move to trash, per file results
 - [x] Developer leftovers finder: node_modules, target, venv, caches (review only)
 - [x] History, settings, exports (JSON, CSV, readable report)
-- [ ] Demo mode with synthetic data
+- [x] Demo mode with synthetic data
 - [ ] Accessibility, tests, CI, Windows and Linux installers, docs
 
 ## After 1.0

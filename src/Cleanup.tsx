@@ -5,7 +5,7 @@ import type { useSelection } from "./useSelection";
 
 type Moved = { id: number; path: string; ok: boolean; message: string };
 
-export default function Cleanup({ selection, onRescan }: { selection: ReturnType<typeof useSelection>; onRescan: () => void }) {
+export default function Cleanup({ selection, onRescan, demo }: { selection: ReturnType<typeof useSelection>; onRescan: () => void; demo: boolean }) {
   const [confirming, setConfirming] = useState(false);
   const [working, setWorking] = useState(false);
   const [results, setResults] = useState<Moved[]>();
@@ -39,12 +39,12 @@ export default function Cleanup({ selection, onRescan }: { selection: ReturnType
       {results && (
         <div role="status">
           <p>
-            {failed === 0 ? `Moved ${done} files to the system trash.`
+            {failed === 0 ? (demo ? `Removed ${done} sample files. Nothing on your computer changed.` : `Moved ${done} files to the system trash.`)
               : done === 0 ? "No files were moved."
               : `Moved ${done} of ${results.length} files. ${failed} could not be moved.`}
           </p>
           <ul>{results.filter((r) => !r.ok).map((r) => <li key={r.id}>{r.path || "Unknown item"}: {r.message}</li>)}</ul>
-          {done > 0 && <p>Storage views are out of date until you scan again. <button className="secondary" onClick={onRescan}>Rescan folder</button></p>}
+          {done > 0 && <p>Storage views are out of date until you {demo ? "refresh" : "scan again"}. <button className="secondary" onClick={onRescan}>{demo ? "Refresh sample summary" : "Rescan folder"}</button></p>}
         </div>
       )}
       {!items.length ? <p className="empty">No files selected for review. Add files from File explorer, Largest items or Duplicates.</p> : (
@@ -68,7 +68,7 @@ export default function Cleanup({ selection, onRescan }: { selection: ReturnType
       )}
       <dialog ref={dialog} onClose={() => setConfirming(false)} aria-labelledby="confirm-title">
         <h2 id="confirm-title">Move {items.length} files to the trash?</h2>
-        <p>{formatSize(total)} will be moved. FolderAtlas asks your operating system to move them to the trash, and files are not deleted permanently. Restoring is not guaranteed on external or network drives, or if the system trash is unavailable.</p>
+        <p>{demo ? "This is a simulation on sample data. No real files are touched. " : ""}{formatSize(total)} will be moved. FolderAtlas asks your operating system to move them to the trash, and files are not deleted permanently. Restoring is not guaranteed on external or network drives, or if the system trash is unavailable.</p>
         <button className="secondary" autoFocus onClick={() => setConfirming(false)}>Cancel</button>{" "}
         <button className="danger" onClick={move}>Move to trash</button>
       </dialog>

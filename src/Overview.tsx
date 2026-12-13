@@ -67,11 +67,18 @@ function Export() {
   );
 }
 
-export default function Overview({ result }: { result: Result }) {
+export default function Overview({ result, onResetDemo, onExitDemo }: { result: Result; onResetDemo: () => void; onExitDemo: () => void }) {
   const { stats, analysis } = result;
   if (!stats.fileCount) return <p className="empty">No files found in this folder.</p>;
   return (
     <section>
+      {result.demo && (
+        <p role="status">
+          This is sample data from a made up laptop. Nothing here is on your computer, and cleanup is simulated.{" "}
+          <button className="secondary" onClick={onResetDemo}>Reset demo</button>{" "}
+          <button className="secondary" onClick={onExitDemo}>Exit demo</button>
+        </p>
+      )}
       <p>
         <strong>{formatSize(stats.totalSize)}</strong> logical size in {stats.fileCount} files and {stats.folderCount} folders.
         {stats.errorCount > 0 && ` ${stats.errorCount} items could not be read, so totals are incomplete.`}

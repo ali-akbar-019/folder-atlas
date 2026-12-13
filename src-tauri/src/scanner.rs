@@ -86,13 +86,17 @@ pub fn scan(root: &Path, cancel: &AtomicBool, excluded: &[String], mut progress:
             }
         }
     }
-    // Children always come after their parent, so one reverse pass totals every folder.
-    for i in (1..out.nodes.len()).rev() {
-        let (size, parent) = (out.nodes[i].size, out.nodes[i].parent.unwrap());
-        out.nodes[parent].size += size;
-    }
+    total_up(&mut out.nodes);
     out.stats.current_path.clear();
     Ok(Some(out))
+}
+
+/// Children always come after their parent, so one reverse pass totals every folder.
+pub fn total_up(nodes: &mut [Node]) {
+    for i in (1..nodes.len()).rev() {
+        let (size, parent) = (nodes[i].size, nodes[i].parent.unwrap());
+        nodes[parent].size += size;
+    }
 }
 
 #[cfg(test)]
